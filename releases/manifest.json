@@ -6,5 +6,13 @@
     "platform": "CachyOS/Arch Linux x86_64; Qt 6.12.0; glibc 2.44; GCC/libstdc++ 16.2.1",
     "sha256": "92cae8b3e2317e1b4952fc89212048c30b7d55284106aff88fa8bf1c638a2258",
     "size": 139427
+  },
+  {
+    "file": "deskbuddy-agent-1.0.2-linux-x86_64.tar.gz",
+    "version": "1.0.2",
+    "architecture": "x86_64",
+    "platform": "CachyOS/Arch Linux x86_64; Qt 6.12.0; glibc 2.44; GCC/libstdc++ 16.2.1",
+    "sha256": "3959e8c27da26b7730e8d1ed13de4740a90329e98439b99f28d613b38e36f28b",
+    "size": 139706
   }
 ]

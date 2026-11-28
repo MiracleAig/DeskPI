@@ -318,8 +318,7 @@ void MediaReceiver::binary(QWebSocket *s, const QByteArray &b) {
     QImageReader r(&buf, "jpeg");
     r.setDecideFormatFromContent(false);
     auto size = r.size();
-    if (size.width() < 1 || size.height() < 1 || size.width() > 400 || size.height() > 400 ||
-        r.read().isNull()) {
+    if (size.width() < 1 || size.height() < 1 || size.width() > 400 || size.height() > 400) {
         s->close();
         return;
     }
@@ -470,6 +469,9 @@ QString MediaReceiver::artwork() const {
     return m_hosts.contains(m_selected) && !m_hosts[m_selected].art.isEmpty()
                ? "image://media/" + m_selected + "/" + m_hosts[m_selected].artId
                : QString();
+}
+QByteArray MediaReceiver::artworkBytes() const {
+    return m_hosts.contains(m_selected)?m_hosts[m_selected].art:QByteArray();
 }
 QImage MediaReceiver::image() const {
     return m_hosts.contains(m_selected) ? QImage::fromData(m_hosts[m_selected].art, "JPEG")

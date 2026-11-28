@@ -1,7 +1,7 @@
-#include "companion/ArtworkProcessor.h"
-#include "companion/MprisProvider.h"
+#include "QuickTestHelpers.h"
 #include "media/Protocol.h"
-#include "media/RoundedArtwork.h"
+#include "ui/Registration.h"
+#include "ui/TextSupport.h"
 #include <QBuffer>
 #include <QFile>
 #include <QGuiApplication>
@@ -15,12 +15,13 @@
 class MediaUiTests : public QObject {
     Q_OBJECT
   private slots:
+    void initTestCase() { TextSupport::configure(); }
     void emptyStateHasDisabledControls() {
         QTemporaryDir dir;
         BrightnessController brightness(nullptr, dir.path(), dir.filePath("settings.ini"));
         SettingsManager settings(&brightness, dir.filePath("settings.ini"));
         MediaReceiver empty(&settings, dir.filePath("devices.json"));
-        qmlRegisterType<RoundedArtwork>("DeskBuddy.Media", 1, 0, "RoundedArtwork");
+        registerDeskBuddyUi();
         QQmlApplicationEngine engine;
         QSignalSpy warnings(&engine, &QQmlEngine::warnings);
         QQmlComponent component(
@@ -92,29 +93,28 @@ class MediaUiTests : public QObject {
         buffer.open(QIODevice::WriteOnly);
         album.save(&buffer, "JPEG", 82);
         auto artId = QCryptographicHash::hash(jpeg, QCryptographicHash::Sha256).toHex();
-        auto state = MprisProvider::normalized(
-            "org.mpris.MediaPlayer2.spotify",
-            {{"PlaybackStatus", "Playing"},
-             {"CanControl", true},
-             {"CanPause", true},
-             {"CanPlay", true},
-             {"CanGoNext", true},
-             {"CanGoPrevious", true},
-             {"CanSeek", true},
-             {"Position", qlonglong(42000000)},
-             {"Metadata", QVariantMap{{"xesam:title", "A Place in the Sun"},
-                                      {"xesam:artist", QStringList{"The Evening Sessions"}},
-                                      {"xesam:album", "After Hours"},
-                                      {"mpris:trackid", "/test/track"},
-                                      {"mpris:length", qlonglong(215000000)}}}});
+        auto state = MediaProtocol::message("media_state");
+        state["session_id"] = "org.mpris.MediaPlayer2.spotify";
+        state["track_id"] = "/test/track";
+        state["title"] = "A Place in the Sun";
+        state["artist"] = "The Evening Sessions";
+        state["album"] = "After Hours";
+        state["duration_ms"] = 215000;
+        state["position_ms"] = 42000;
+        state["playback_rate"] = 1.;
+        state["status"] = "playing";
+        for (auto field :
+             {"can_control", "can_play", "can_pause", "can_next", "can_previous", "can_seek"})
+            state[field] = true;
+        state["palette"] =
+            QJsonObject{{"primary", "#604448"}, {"secondary", "#334158"}, {"accent", "#bc956c"}};
         state["seq"] = 1;
         state["artwork_id"] = QString::fromLatin1(artId);
-        state["palette"] = ArtworkProcessor::palette(album);
         socket.sendTextMessage(MediaProtocol::encode(state));
         QTRY_VERIFY(media.screenRequested());
         socket.sendBinaryMessage(artId + jpeg);
         QTRY_VERIFY(!media.artwork().isEmpty());
-        qmlRegisterType<RoundedArtwork>("DeskBuddy.Media", 1, 0, "RoundedArtwork");
+        registerDeskBuddyUi();
         QQmlApplicationEngine engine;
         engine.setInitialProperties({{"brightnessController", QVariant::fromValue(&brightness)},
                                      {"settingsManager", QVariant::fromValue(&settings)},
@@ -123,14 +123,17 @@ class MediaUiTests : public QObject {
         QVERIFY(!engine.rootObjects().isEmpty());
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
         QVERIFY(window);
+        QTRY_VERIFY(quickChild(window->contentItem(), "applet-media") &&
+                    quickChild(window->contentItem(), "applet-media")->property("status").toInt() ==
+                        1);
         QTest::qWait(450);
         auto frame = window->grabWindow();
         QVERIFY(!frame.isNull());
         QCOMPARE(frame.size(), QSize(800, 480));
-        auto *title = window->findChild<QQuickItem *>("mediaTitle");
+        auto *title = quickChild(window->contentItem(), "mediaTitle");
         QVERIFY(title);
         QCOMPARE(title->property("textFormat").toInt(), 0);
-        auto *loader = window->findChild<QObject *>("mediaLoader");
+        auto *loader = quickChild(window->contentItem(), "applet-media");
         QVERIFY(loader);
         QVERIFY(loader->property("status").toInt() == 1);
         std::function<QQuickItem *(QQuickItem *)> findToggle =
@@ -156,7 +159,7 @@ class MediaUiTests : public QObject {
         ack["ok"] = true;
         socket.sendTextMessage(MediaProtocol::encode(ack));
         window->setProperty("settingsOpen", true);
-        QTRY_VERIFY(!loader->property("active").toBool());
+        QTRY_VERIFY(!loader->property("foreground").toBool());
         QVERIFY(window->property("settingsOpen").toBool());
         window->setProperty("settingsOpen", false);
         QTRY_VERIFY(loader->property("status").toInt() == 1);
@@ -176,6 +179,20 @@ class MediaUiTests : public QObject {
         window->grabWindow();
         qInfo() << "Metadata change to software frame ms (50ms polling resolution)"
                 << changeLatency.elapsed();
+        state["seq"] = 3;
+        state["title"] =
+            QString::fromUtf8("桜の季節 — 音乐與夢想 한국어 العربية हिन्दी Beyoncé ").repeated(8);
+        state["artist"] = QString::fromUtf8("宇多田ヒカル · 아이유 · فيروز · संगीत");
+        state["album"] = QString::fromUtf8("Музыка — 繁體中文 · Après la pluie");
+        socket.sendTextMessage(MediaProtocol::encode(state));
+        QTRY_COMPARE(currentTitle->property("text").toString(), state.value("title").toString());
+        QTest::qWait(40);
+        QVERIFY(currentTitle->height() < 120);
+        if (!output.isEmpty()) {
+            auto multilingual = output;
+            multilingual.replace(".png", "-unicode.png");
+            QVERIFY(window->grabWindow().save(multilingual));
+        }
         QElapsedTimer render;
         render.start();
         for (int i = 0; i < 30; ++i) {
@@ -220,6 +237,29 @@ class MediaUiTests : public QObject {
                     << before << after << "delta" << after - before;
             QVERIFY(after - before < 8 * 1024);
         }
+        auto *navigator = window->findChild<QObject *>("appletNavigator");
+        QVERIFY(navigator);
+        auto swipe = [&](QPoint from, QPoint to) {
+            QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, from);
+            for (int i = 1; i <= 6; ++i) {
+                QTest::mouseMove(window, from + (to - from) * i / 6);
+                QTest::qWait(8);
+            }
+            QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, to);
+        };
+        QElapsedTimer swipeLatency;
+        swipeLatency.start();
+        QSignalSpy presented(window, &QQuickWindow::frameSwapped);
+        swipe({650, 90}, {240, 90});
+        QTRY_VERIFY(!navigator->property("busy").toBool());
+        QCOMPARE(navigator->property("currentId").toString(), QString("clock"));
+        qInfo() << "Swipe injection + completion ms" << swipeLatency.elapsed()
+                << "software frames presented" << presented.count();
+        QVERIFY(!media.screenRequested());
+        swipe({160, 90}, {580, 90});
+        QTRY_VERIFY(!navigator->property("busy").toBool());
+        QCOMPARE(navigator->property("currentId").toString(), QString("media"));
+        QVERIFY(media.screenRequested());
         media.dismiss();
         QTRY_VERIFY(!media.screenRequested());
     }

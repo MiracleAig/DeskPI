@@ -1,4 +1,5 @@
 #include "MprisProvider.h"
+#include "../media/Grapheme.h"
 #include "../media/Protocol.h"
 #include <QCryptographicHash>
 #include <QDBusArgument>
@@ -134,8 +135,8 @@ QJsonObject MprisProvider::normalized(const QString &service, const QVariantMap 
     state["track_id"] = track.canConvert<QDBusObjectPath>() ? track.value<QDBusObjectPath>().path()
                                                             : track.toString();
     for (auto k : {"title", "album"})
-        state[k] = meta.value(QString("xesam:") + k).toString().left(1024);
-    state["artist"] = meta.value("xesam:artist").toStringList().join(", ").left(1024);
+        state[k] = MediaText::bounded(meta.value(QString("xesam:") + k).toString());
+    state["artist"] = MediaText::bounded(meta.value("xesam:artist").toStringList().join(", "));
     state["duration_ms"] =
         double(qBound<qint64>(0, meta.value("mpris:length").toLongLong() / 1000, 1000000000000LL));
     state["position_ms"] =

@@ -1,0 +1,40 @@
+{
+  "platform": "Raspberry Pi 3B+ aarch64 Qt 6.8.2 offscreen/software",
+  "suites_passed": [
+    "media_ui",
+    "visuals",
+    "navigation"
+  ],
+  "measurements": [
+    "Metadata change to software frame ms (50ms polling resolution) 67",
+    "30 software frame grabs ms 49",
+    "120 artwork changes ms 8749 RSS before/after KiB 86152 87608 delta 1456",
+    "Swipe injection + completion ms 440 software frames presented 19",
+    "400px decode + 160x96 Gaussian-equivalent blur us 13305"
+  ],
+  "passed_cases": [
+    "MediaUiTests::emptyStateHasDisabledControls()",
+    "MediaUiTests::renderAndDismiss()",
+    "VisualTests::multilingual(latin)",
+    "VisualTests::multilingual(japanese)",
+    "VisualTests::multilingual(chinese)",
+    "VisualTests::multilingual(korean)",
+    "VisualTests::multilingual(cyrillic)",
+    "VisualTests::multilingual(arabic)",
+    "VisualTests::multilingual(devanagari)",
+    "VisualTests::multilingual(mixed)",
+    "VisualTests::graphemes()",
+    "VisualTests::boundedPrefixesRemainGraphemes()",
+    "VisualTests::vectors()",
+    "VisualTests::blur()",
+    "VisualTests::latestOnlyAndCache()",
+    "NavigationTests::circularBothDirections()",
+    "NavigationTests::twoAppletsWrap()",
+    "NavigationTests::snapBackAndVertical()",
+    "NavigationTests::diagonalVerticalDoesNotNavigate()",
+    "NavigationTests::controlsKeepGestures()",
+    "NavigationTests::automaticRequestWaitsForSnapBack()",
+    "NavigationTests::intentionalSwipeWinsOverAutomaticRequest()",
+    "NavigationTests::rapidAndLifecycle()"
+  ]
+}

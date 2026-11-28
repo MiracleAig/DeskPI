@@ -150,7 +150,7 @@ sessions may expose video, omit duration/artwork/seeking, aggregate several tabs
 or disappear when paused; browser flags, sandboxing and distro packaging vary.
 MPRIS has no reliable music-versus-video field, so the agent labels media
 `unknown`; disabling non-music auto-activation also excludes these unknown sessions.
-The manual media button still opens them. Capabilities always come from the player.
+Swiping to the media applet still opens them manually. Capabilities always come from the player.
 
 For an artificial source use `deskbuddy-agent --simulate` (plus normal pairing
 arguments/config). `--artwork file:///absolute/path/image.jpg` supplies fixture

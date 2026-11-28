@@ -22,6 +22,7 @@ class MediaReceiver : public QObject {
     bool screenRequested() const { return m_show; }
     QString artwork() const;
     QImage image() const;
+    QByteArray artworkBytes() const;
     QJsonObject devices() const;
     QJsonObject administer(const QString &action, const QJsonObject &body);
     Q_INVOKABLE void dismiss();

@@ -1,64 +1,69 @@
 #pragma once
-#include "MediaReceiver.h"
+#include "ArtworkVisuals.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QQuickPaintedItem>
 class RoundedArtwork : public QQuickPaintedItem {
     Q_OBJECT
-    Q_PROPERTY(
-        MediaReceiver *controller READ controller WRITE setController NOTIFY controllerChanged)
+    Q_PROPERTY(ArtworkVisuals *visuals READ visuals WRITE setVisuals NOTIFY changed)
+    Q_PROPERTY(bool showArtwork READ showArtwork WRITE setShowArtwork NOTIFY changed)
   public:
     explicit RoundedArtwork(QQuickItem *parent = nullptr) : QQuickPaintedItem(parent) {
         setAntialiasing(true);
     }
-    MediaReceiver *controller() const { return m_receiver; }
-    void setController(MediaReceiver *r) {
-        if (m_receiver == r)
+    ArtworkVisuals *visuals() const { return m_visuals; }
+    void setVisuals(ArtworkVisuals *v) {
+        if (v == m_visuals)
             return;
-        if (m_receiver)
-            disconnect(m_receiver, nullptr, this, nullptr);
-        m_receiver = r;
-        if (r)
-            connect(r, &MediaReceiver::changed, this, &RoundedArtwork::refresh);
-        refresh();
-        emit controllerChanged();
+        if (m_visuals)
+            disconnect(m_visuals, nullptr, this, nullptr);
+        m_visuals = v;
+        if (v)
+            connect(v, &ArtworkVisuals::imagesChanged, this, [this] { update(); });
+        update();
+        emit changed();
+    }
+    bool showArtwork() const { return m_show; }
+    void setShowArtwork(bool show) {
+        if (show == m_show)
+            return;
+        m_show = show;
+        update();
+        emit changed();
     }
     void paint(QPainter *p) override {
         p->setRenderHint(QPainter::Antialiasing);
-        QPainterPath path;
-        path.addRoundedRect(boundingRect(), 22, 22);
-        p->setClipPath(path);
+        QPainterPath clip;
+        clip.addRoundedRect(boundingRect(), 22, 22);
+        p->setClipPath(clip);
         p->fillRect(boundingRect(), QColor("#2e3544"));
-        if (!m_image.isNull()) {
+        const auto image = m_visuals && m_show ? m_visuals->images().cover : QImage();
+        if (!image.isNull()) {
             p->setRenderHint(QPainter::SmoothPixmapTransform);
-            auto size = m_image.size().scaled(boundingRect().size().toSize(),
-                                              Qt::KeepAspectRatioByExpanding);
-            QRectF target((width() - size.width()) / 2., (height() - size.height()) / 2.,
-                          size.width(), size.height());
-            p->drawImage(target, m_image);
+            auto size =
+                image.size().scaled(boundingRect().size().toSize(), Qt::KeepAspectRatioByExpanding);
+            p->drawImage(QRectF((width() - size.width()) / 2., (height() - size.height()) / 2.,
+                                size.width(), size.height()),
+                         image);
         } else {
-            p->setPen(QColor("#b5becb"));
-            auto f = p->font();
-            f.setPixelSize(100);
-            p->setFont(f);
-            p->drawText(boundingRect(), Qt::AlignCenter, QString::fromUtf8("♫"));
+            p->translate(width() / 2, height() / 2);
+            auto scale = qMin(width(), height()) / 140;
+            p->scale(scale, scale);
+            QPen pen(QColor("#b5becb"), 5, Qt::SolidLine, Qt::RoundCap);
+            p->setPen(pen);
+            p->drawLine(QPointF(-10, 18), QPointF(-10, -27));
+            p->drawLine(QPointF(-10, -27), QPointF(22, -34));
+            p->drawLine(QPointF(22, -34), QPointF(22, 10));
+            p->setPen(Qt::NoPen);
+            p->setBrush(QColor("#b5becb"));
+            p->drawEllipse(QRectF(-28, 10, 20, 13));
+            p->drawEllipse(QRectF(4, 2, 20, 13));
         }
     }
   signals:
-    void controllerChanged();
+    void changed();
 
   private:
-    MediaReceiver *m_receiver = nullptr;
-    QImage m_image;
-    QString m_id;
-    void refresh() {
-        auto id = m_receiver && m_receiver->options().value("showArtwork").toBool()
-                      ? m_receiver->artwork()
-                      : QString();
-        if (id == m_id)
-            return;
-        m_id = id;
-        m_image = id.isEmpty() ? QImage() : m_receiver->image();
-        update();
-    }
+    ArtworkVisuals *m_visuals = nullptr;
+    bool m_show = true;
 };

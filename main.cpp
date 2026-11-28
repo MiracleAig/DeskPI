@@ -2,7 +2,8 @@
 #include "BrightnessController.h"
 #include "SettingsManager.h"
 #include "media/MediaReceiver.h"
-#include "media/RoundedArtwork.h"
+#include "ui/Registration.h"
+#include "ui/TextSupport.h"
 #include <QCursor>
 #include <QDebug>
 #include <QGuiApplication>
@@ -10,10 +11,15 @@
 #include <unistd.h>
 
 namespace {
+int environmentOption(const char *name, int fallback, int minimum, int maximum) {
+    bool ok = false;
+    const int value = qEnvironmentVariable(name).toInt(&ok);
+    return ok && value >= minimum && value <= maximum ? value : fallback;
+}
 void identity() {
     QCoreApplication::setOrganizationName("DeskPI");
     QCoreApplication::setApplicationName("DeskPI");
-    QCoreApplication::setApplicationVersion("0.2.0");
+    QCoreApplication::setApplicationVersion("0.3.0");
 }
 } // namespace
 int main(int argc, char *argv[]) {
@@ -29,6 +35,12 @@ int main(int argc, char *argv[]) {
     {
         QGuiApplication app(argc, argv);
         identity();
+        TextSupport::configure();
+        const auto missingFonts = TextSupport::missingFontFamilies();
+        if (!missingFonts.isEmpty())
+            qWarning().noquote()
+                << "Multilingual fonts missing; run deployment/install-media-fonts.sh:"
+                << missingFonts.join(", ");
         QGuiApplication::setOverrideCursor(QCursor(Qt::BlankCursor));
         BrightnessController brightness;
         SettingsManager settings(&brightness);
@@ -49,10 +61,13 @@ int main(int argc, char *argv[]) {
                 qWarning().noquote() << "Administration:" << error;
         }
         QQmlApplicationEngine engine;
-        qmlRegisterType<RoundedArtwork>("DeskBuddy.Media", 1, 0, "RoundedArtwork");
-        engine.setInitialProperties({{"mediaController", QVariant::fromValue(media.get())},
-                                     {"brightnessController", QVariant::fromValue(&brightness)},
-                                     {"settingsManager", QVariant::fromValue(&settings)}});
+        registerDeskBuddyUi();
+        engine.setInitialProperties(
+            {{"swipeDistance", environmentOption("DESKBUDDY_SWIPE_DISTANCE", 96, 32, 320)},
+             {"swipeDuration", environmentOption("DESKBUDDY_SWIPE_DURATION", 240, 0, 800)},
+             {"mediaController", QVariant::fromValue(media.get())},
+             {"brightnessController", QVariant::fromValue(&brightness)},
+             {"settingsManager", QVariant::fromValue(&settings)}});
         QObject::connect(
             &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
             [] { QCoreApplication::exit(-1); }, Qt::QueuedConnection);

@@ -1,4 +1,5 @@
 #include <QtTest>
+#include "QuickTestHelpers.h"
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QQuickItem>
@@ -64,8 +65,8 @@ private slots:
         QVERIFY(!window->property("settingsOpen").toBool());
         QVERIFY(!open->isVisible());
         QVERIFY(settings.apply("clock", {{"format24", true}, {"seconds", true}, {"date", true}, {"dateFormat", "yyyy-MM-dd"}}).isEmpty());
-        auto *clock = window->findChild<QObject *>("clockText");
-        auto *date = window->findChild<QQuickItem *>("clockDate");
+        auto *clock = quickChild(window->contentItem(),"clockText");
+        auto *date = quickChild(window->contentItem(),"clockDate");
         QVERIFY(clock); QVERIFY(date);
         QTRY_VERIFY(QRegularExpression("^[0-9]{2}:[0-9]{2}:[0-9]{2}$").match(clock->property("text").toString()).hasMatch());
         QVERIFY(date->isVisible());

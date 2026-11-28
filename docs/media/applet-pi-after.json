@@ -1,0 +1,11 @@
+{
+  "process": "appdeskpi",
+  "pid": 8873,
+  "seconds": 15.002,
+  "rss_kib": 139120,
+  "peak_rss_kib": 139120,
+  "pss_kib": null,
+  "cpu_percent_one_core": 1.133,
+  "system_used_kib": 219484,
+  "swap_used_kib": 20368
+}

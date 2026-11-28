@@ -158,3 +158,31 @@ Start with [Linux installation and pairing](docs/media/INSTALL.md). See the
 [implementation file inventory](docs/media/FILES.md). The verified workstation
 [screenshot](docs/media/media-screen.png) is an offscreen rendering, not a Pi
 hardware test. Existing Cage/brightness/dashboard operation is retained.
+
+## Applet navigation, international text and artwork backgrounds (0.3)
+
+Swipe horizontally across the clock or media background to change applets.
+Navigation wraps in both directions; transport buttons and the seek slider keep
+their own gestures. The clock's long press still reveals brightness settings.
+The companion connection continues while the media applet is hidden.
+
+Install the selected multilingual Noto faces as the same normal user that runs
+DeskBuddy on Debian/Pi OS, then restart the display application:
+
+```sh
+sh deployment/install-media-fonts.sh
+```
+
+This installs approximately 21 MiB of font files in the user's font directory,
+without root, and retains their licenses. No additional Qt module is required.
+Playback icons use compiled native vectors rather than font glyphs. Artwork
+backgrounds are cropped and blurred once at 160×96 in a bounded worker, then
+cached and smoothly upscaled; there is no continuously running blur effect.
+
+The default swipe threshold is 96 pixels and slide duration is 240 ms.
+`DESKBUDDY_SWIPE_DISTANCE` (32–320 pixels) and `DESKBUDDY_SWIPE_DURATION`
+(0–800 ms) can override these at process startup. The existing animation setting
+also disables navigation/background animation. Future applets register an ID,
+QML source URL, order and initial properties with AppletNavigator.
+
+See [implementation, font setup, validation and file inventory](docs/media/APPLET_IMPROVEMENTS.md).

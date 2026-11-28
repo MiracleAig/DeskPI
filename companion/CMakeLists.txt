@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-    project(deskbuddy-agent VERSION 1.0.1 LANGUAGES CXX)
+    project(deskbuddy-agent VERSION 1.0.2 LANGUAGES CXX)
     find_package(Qt6 6.8 REQUIRED COMPONENTS Core DBus Network WebSockets Gui Concurrent)
     qt_standard_project_setup(REQUIRES 6.8)
 endif()

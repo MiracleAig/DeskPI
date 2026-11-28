@@ -1,3 +1,5 @@
+For the 0.3 swipe navigation, font and cached-blur changes, see [APPLET_IMPROVEMENTS.md](APPLET_IMPROVEMENTS.md).
+
 # Investigation (before implementation)
 
 The existing application is C++17 / Qt 6.8 minimum (this workstation has Qt 6.12).

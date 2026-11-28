@@ -1,0 +1,19 @@
+{
+  "platform": "x86_64 Qt 6.12 offscreen/software",
+  "suites_passed": [
+    "brightness",
+    "admin",
+    "brightness_ui",
+    "media",
+    "media_ui",
+    "visuals",
+    "navigation"
+  ],
+  "measurements": [
+    "Metadata change to software frame ms (50ms polling resolution) 52",
+    "30 software frame grabs ms 1",
+    "120 artwork changes ms 7323 RSS before/after KiB 114840 116708 delta 1868",
+    "Swipe injection + completion ms 359 software frames presented 21",
+    "400px decode + 160x96 Gaussian-equivalent blur us 1555"
+  ]
+}

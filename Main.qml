@@ -12,47 +12,50 @@ Window {
     title: "DeskPI"
     color: settingsManager.theme === "light" ? "#f4f6fa" : "#000000"
 
-    property date currentTime: new Date()
     property bool settingsOpen: false
     property bool settingsRevealed: false
+    property real swipeDistance: 96
+    property int swipeDuration: 240
+    property bool lastMediaRequested: false
+    property bool handlingSwipe: false
 
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: {
-            window.currentTime = new Date();
+    AppletNavigator {
+        id: navigation
+        anchors.fill: parent
+        enabled: !window.settingsOpen
+        swipeDistance: window.swipeDistance
+        transitionDuration: window.mediaController && !window.mediaController.options.animations ? 0 : window.swipeDuration
+        applets: {
+            const entries=[{id:"clock", order:0, source:Qt.resolvedUrl("ClockApplet.qml"), properties:{settingsManager:window.settingsManager}}]
+            if (window.mediaController) entries.push({id:"media", order:1, source:Qt.resolvedUrl("MediaScreen.qml"), properties:{controller:window.mediaController}})
+            return entries
+        }
+        onAppletChanged: function(previous, current, reason) {
+            window.settingsRevealed=false
+            if (!window.mediaController || reason !== "swipe") return
+            window.handlingSwipe=true
+            if (current === "media") window.mediaController.reopen()
+            else if (previous === "media") window.mediaController.dismiss()
+            window.lastMediaRequested=window.mediaController.screenRequested
+            window.handlingSwipe=false
         }
     }
-
-    Column {
-        visible: !window.settingsOpen
-        anchors.centerIn: parent
-        spacing: 12
-        Text {
-            objectName: "clockText"
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatTime(window.currentTime,
-                window.settingsManager.clock24
-                    ? (window.settingsManager.showSeconds ? "HH:mm:ss" : "HH:mm")
-                    : (window.settingsManager.showSeconds ? "h:mm:ss AP" : "h:mm AP"))
-            color: window.settingsManager.theme === "light" ? "#182332" : "#f5f5f5"
-            font.pixelSize: Math.round(Math.min(window.width * (window.settingsManager.showSeconds ? 0.10 : 0.15), window.height * 0.30))
-        }
-        Text {
-            objectName: "clockDate"
-            visible: window.settingsManager.showDate
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDate(window.currentTime, window.settingsManager.dateFormat)
-            color: window.settingsManager.accent
-            font.pixelSize: 28
-        }
+    function synchronizeMedia() {
+        if (!mediaController || settingsOpen || handlingSwipe) return
+        const requested=mediaController.screenRequested
+        if (requested===lastMediaRequested) return
+        lastMediaRequested=requested
+        if (requested) navigation.showApplet("media","automatic")
+        else if (navigation.currentId === "media" || navigation.incomingId === "media") navigation.showApplet("clock","automatic")
     }
+    Connections { target: window.mediaController; function onChanged() { window.synchronizeMedia() } }
+    Component.onCompleted: Qt.callLater(synchronizeMedia)
+    onSettingsOpenChanged: if (!settingsOpen) synchronizeMedia()
 
     Item {
         anchors.fill: parent
         TapHandler {
-            enabled: !window.settingsOpen
+            enabled: !window.settingsOpen && navigation.currentId === "clock" && !navigation.busy && !navigation.dragging
             longPressThreshold: 2.0
             onLongPressed: window.settingsRevealed = true
         }
@@ -61,7 +64,7 @@ Window {
     Button {
         id: settingsButton
         objectName: "openSettings"
-        visible: window.settingsRevealed && !window.settingsOpen
+        visible: window.settingsRevealed && !window.settingsOpen && navigation.currentId === "clock" && !navigation.busy
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
@@ -107,21 +110,6 @@ Window {
         }
     }
 
-    Loader {
-        objectName: "mediaLoader"
-        anchors.fill: parent
-        active: window.mediaController !== null && window.mediaController.screenRequested && !window.settingsOpen
-        visible: active && window.mediaController.screenRequested && !window.settingsOpen
-        function loadMedia() { if (active) setSource(Qt.resolvedUrl("MediaScreen.qml"), {"controller": window.mediaController}) }
-        onActiveChanged: loadMedia()
-        Component.onCompleted: loadMedia()
-    }
-    Button {
-        anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 12
-        visible: window.mediaController !== null && window.mediaController.options.enabled && !window.settingsOpen && !window.mediaController.screenRequested
-        text: "♫ Media"; width: 104; height: 48
-        onClicked: window.mediaController.reopen()
-    }
     BrightnessSettings {
         anchors.fill: parent
         visible: window.settingsOpen

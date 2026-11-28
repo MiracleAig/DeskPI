@@ -67,7 +67,7 @@ class Simulation : public MediaProvider {
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     app.setApplicationName("deskbuddy-agent");
-    app.setApplicationVersion("1.0.1");
+    app.setApplicationVersion("1.0.2");
     if (geteuid() == 0) {
         qCritical() << "Run deskbuddy-agent as your desktop user.";
         return 2;
